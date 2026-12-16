@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plume & Plush · Studio OS
 
-## Getting Started
+Internal CRM and operations dashboard. Next.js (App Router) + TypeScript + Tailwind, Supabase (Postgres, Auth, Storage), deployed on Vercel.
 
-First, run the development server:
+## What's in this first slice
+- Sign in, forgot password, invite-only accounts (`/login`, `/set-password`)
+- Folding left menu; areas a user has no access to are hidden
+- Settings › Users & access: role presets (Super admin, Operations, Event coordinator, Finance, View only, Custom), per-area No access / View / Edit, 7 sensitive switches, optional access end date
+- Full database schema with row level security, audit trail, numbering, bank accounts, VAT watch view (`supabase/migrations/0001_init.sql`)
+- Placeholder pages for Dashboard, Pipeline, Planning, Clients, Artists, Quotes & Invoices, Artist Payments, Reports
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## One-time setup
+1. **Supabase**: create a project (London region). In SQL editor, open `supabase/migrations/0001_init.sql`, replace the two `REPLACE-ME` emails with Leo's and Anna's real emails, and run it.
+2. In Supabase › Authentication › Sign In / Providers: turn **off** "Allow new users to sign up" (invite only).
+3. In Supabase › Authentication › URL configuration: set Site URL to the Vercel URL and add `https://<your-vercel-url>/auth/callback` to Redirect URLs.
+4. Invite Leo and Anna from Supabase › Authentication › Users › Invite user. They become super admins automatically.
+5. **Vercel**: import the GitHub repo and add the environment variables from `.env.example`.
+
+## Placeholders to fill in Settings
+- Second bank account (shown as "[Second account]", EUR)
+- Numbering: guessed as YY + 4 digits (quote 25 0260 → next 26 0261, invoice 26 0314 → next 26 0315). Change in the `numbering` table.
+
+## Local development
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+cp .env.example .env.local   # fill in keys
+npm install
+npm run dev
+```
