@@ -41,6 +41,15 @@ export async function loadAlerts(supabase: SupabaseClient, me: Profile): Promise
   }
 
   if (levelFor(me, "pipeline") !== "none") {
+    // Next actions whose reminder date or deadline has arrived (assigned to me or to nobody)
+    const { data: acts } = await supabase.from("job_actions").select("id,job_id,title,due_on,remind_on,assigned_to, jobs(title)")
+      .is("done_at", null).or(`due_on.lte.${t},remind_on.lte.${t}`);
+    for (const a of (acts ?? []) as unknown as { id: string; job_id: string; title: string; due_on: string | null; remind_on: string | null; assigned_to: string | null; jobs: { title: string } | null }[]) {
+      if (a.assigned_to && a.assigned_to !== me.id) continue;
+      const overdue = !!a.due_on && a.due_on < t;
+      const when = overdue ? `overdue since ${fmtDate(a.due_on)}` : a.due_on === t ? "due today" : a.due_on ? `due ${fmtDate(a.due_on)}` : "reminder";
+      out.push({ key: `act-${a.id}`, tone: overdue ? "bad" : "warn", text: `${a.title} (${a.jobs?.title ?? "job"}): ${when}`, href: `/pipeline/${a.job_id}` });
+    }
     const { data: stages } = await supabase.from("pipeline_stages").select("id,name");
     const named = (n: string) => (stages ?? []).filter((x) => x.name.toLowerCase().startsWith(n)).map((x) => x.id);
     const acceptedIds = [...named("accepted"), ...named("artist booked"), ...named("event done")];

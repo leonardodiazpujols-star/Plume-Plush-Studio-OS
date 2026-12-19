@@ -8,7 +8,7 @@ import { requireProfile } from "@/lib/session";
 const TABLES = [
   "client_groups", "brands", "billing_entities", "contacts", "skills", "artists", "artist_documents",
   "pipeline_stages", "jobs", "bookings", "documents", "document_lines", "rate_card", "artist_payments",
-  "bank_accounts", "business_entities", "numbering", "app_settings",
+  "bank_accounts", "business_entities", "numbering", "app_settings", "job_actions",
 ] as const;
 type Table = (typeof TABLES)[number];
 

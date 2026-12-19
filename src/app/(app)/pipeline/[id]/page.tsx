@@ -9,6 +9,8 @@ import { RecordForm } from "@/components/RecordForm";
 import { DOC_LABEL, STATUS_LABEL, fmtDate, money } from "@/lib/format";
 import type { Artist, Booking, Doc, DocTotals, Job, Skill } from "@/lib/types";
 import { CHECKS, bookingFields, jobFields } from "../fields";
+import { JobActions } from "@/components/JobActions";
+import type { JobAction } from "@/lib/actions";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -32,6 +34,11 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
     seeDocs ? supabase.from("document_totals").select("*") : Promise.resolve({ data: [] }),
   ]);
   const bks = (bookings ?? []) as Booking[];
+  const [{ data: acts }, { data: people }] = await Promise.all([
+    supabase.from("job_actions").select("*").eq("job_id", id).order("created_at"),
+    supabase.from("profiles").select("id,full_name,email").eq("active", true).order("full_name"),
+  ]);
+  const peopleList = ((people ?? []) as { id: string; full_name: string; email: string }[]).map((p) => ({ id: p.id, full_name: p.full_name || p.email.split("@")[0] }));
 
   // Double-booking check: same artist, overlapping time, another job
   const artistIds = [...new Set(bks.map((b) => b.artist_id).filter(Boolean))] as string[];
@@ -54,6 +61,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         {editDocs && <LinkButton kind="ghost" href={`/documents/new?type=quote&job=${j.id}`}>+ Quote</LinkButton>}
         {editDocs && <LinkButton kind="ghost" href={`/documents/new?type=invoice&job=${j.id}`}>+ Invoice</LinkButton>}
       </PageHeader>
+      <Card title="Next actions" aside={<span className="text-xs text-stone">Deadlines and reminders show on the board and the dashboard</span>}>
+        <JobActions jobId={j.id} actions={(acts ?? []) as JobAction[]} people={peopleList} canEdit={canEdit} />
+      </Card>
       <Card title="Job details">
         <RecordForm table="jobs" id={j.id} initial={j} readOnly={!canEdit}
           fields={jobFields(ents, (stages ?? []).map((s) => ({ value: s.id, label: s.name })))}
