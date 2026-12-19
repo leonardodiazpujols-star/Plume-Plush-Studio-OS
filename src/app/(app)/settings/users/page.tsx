@@ -13,12 +13,6 @@ export default async function UsersPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end gap-4">
-        <div className="flex flex-[1_1_260px] flex-col gap-1">
-          <span className="text-xs uppercase tracking-[.18em] text-onyx-dark">Settings</span>
-          <h1 className="font-display text-[34px] font-medium">Users &amp; access</h1>
-        </div>
-      </header>
       <UsersManager
         me={profile}
         canManage={hasFlag(profile, "users")}

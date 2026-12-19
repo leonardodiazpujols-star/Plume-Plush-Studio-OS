@@ -53,7 +53,10 @@ export function Sidebar({ items, name, roleLabel }: { items: NavItem[]; name: st
   return (
     <nav aria-label="Main" className={`flex max-w-full flex-col gap-7 bg-charcoal px-[18px] py-7 text-[#E9E1D6] transition-[flex-basis] ${open ? "flex-[1_1_240px] md:flex-[0_0_260px]" : "flex-[0_0_88px]"}`}>
       <div className="flex items-center gap-3 px-2">
-        <div className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-cream font-display text-lg text-charcoal">P&amp;P</div>
+        <div className="flex h-12 w-12 flex-none items-center justify-center overflow-hidden rounded-xl bg-cream">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Plume & Plush" className="h-11 w-11 object-contain" />
+        </div>
         {open && (
           <div className="flex flex-col gap-0.5">
             <span className="font-display text-lg tracking-[.06em] text-cream">Plume &amp; Plush</span>

@@ -38,7 +38,13 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-wrap">
       <section className="flex min-h-[420px] flex-[1_1_480px] flex-col justify-between gap-12 bg-charcoal p-14 text-cream">
-        <span className="text-[11px] uppercase tracking-[.28em] text-gold">Studio OS</span>
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[14px] bg-cream">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="Plume & Plush monogram" className="h-[52px] w-[52px] object-contain" />
+          </div>
+          <span className="text-[11px] uppercase tracking-[.28em] text-gold">Studio OS</span>
+        </div>
         <div className="flex max-w-[520px] flex-col gap-5">
           <p className="font-display text-[52px] leading-[1.1] tracking-[.02em]">Plume &amp; Plush</p>
           <div aria-hidden className="h-px w-[120px] bg-gold" />
