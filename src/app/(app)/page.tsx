@@ -40,7 +40,9 @@ export default async function Dashboard() {
   const vatPct = vat ? Number(vat.rolling_12m_gbp) / Number(vat.threshold_gbp) : 0;
   const hour = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dubai" }));
   const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const first = (me.full_name || "").split(" ")[0];
+  // First name from the profile; if none is set yet, use the start of the email (leonardo@… → Leonardo)
+  const raw = (me.full_name || "").trim().split(/\s+/)[0] || me.email.split("@")[0].split(/[._-]/)[0];
+  const first = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : "";
 
   return (
     <>
