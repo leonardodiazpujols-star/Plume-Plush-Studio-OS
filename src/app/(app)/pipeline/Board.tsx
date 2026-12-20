@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { DndContext, PointerSensor, KeyboardSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { Pencil, Plus, X } from "lucide-react";
-import { saveRecord } from "@/app/actions/records";
+import { Plus, Trash2, X } from "lucide-react";
+import { deleteRecord, saveRecord } from "@/app/actions/records";
+import { LockToggle } from "@/components/LockToggle";
 import { Badge, btn } from "@/components/ui";
 import { RecordForm, inputCls, labelCls } from "@/components/RecordForm";
 import { JobActions } from "@/components/JobActions";
@@ -14,7 +15,7 @@ import { jobFields } from "./fields";
 
 export type CardData = {
   id: string; title: string; client: string; ref: string | null; value: string | null; month: string | null;
-  stageId: string | null; flags: { label: string; tone: "warn" | "bad" | "pink" }[];
+  stageId: string | null; flags: { label: string; tone: "warn" | "bad" | "pink" }[]; locked: boolean;
 };
 export type Column = { id: string; name: string; color: string; side: boolean };
 type Opt = { value: string; label: string };
@@ -22,6 +23,7 @@ type Person = { id: string; full_name: string };
 type Ctx = {
   canEdit: boolean; jobs: Record<string, Job>; actions: JobAction[]; entities: Opt[]; stages: Opt[]; people: Person[]; profileId: string;
   open: (p: Panel) => void; justDragged: () => boolean;
+  isLocked: (id: string) => boolean; setLocked: (id: string, v: boolean) => void; remove: (id: string) => void;
 };
 type Panel = { mode: "edit"; id: string } | { mode: "new"; stageId: string };
 
@@ -36,12 +38,9 @@ function JobCard({ c, ctx }: { c: CardData; ctx: Ctx }) {
   return (
     <div ref={setNodeRef} style={style} {...listeners} {...attributes} onClick={() => { if (!ctx.justDragged()) ctx.open({ mode: "edit", id: c.id }); }}
       className={`group relative flex cursor-pointer flex-col gap-1.5 rounded-[10px] bg-white p-3 text-left shadow-[0_1px_3px_rgba(44,44,44,.08)] hover:shadow-[0_2px_8px_rgba(44,44,44,.14)] ${ctx.canEdit ? "touch-none" : ""} ${isDragging ? "opacity-80 shadow-lg" : ""}`}>
-      <button type="button" aria-label={`Edit ${c.client}: ${c.title}`} title="Edit"
-        onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
-        onClick={(e) => { e.stopPropagation(); ctx.open({ mode: "edit", id: c.id }); }}
-        className="absolute right-2 top-2 rounded-full p-1.5 text-stone opacity-60 hover:bg-cream hover:text-charcoal group-hover:opacity-100 focus-visible:opacity-100">
-        <Pencil size={13} aria-hidden />
-      </button>
+      <span className="absolute right-2 top-2">
+        <LockToggle locked={c.locked} disabled={!ctx.canEdit} label={c.client} onToggle={() => ctx.setLocked(c.id, !c.locked)} />
+      </span>
       {c.ref && <span className="pr-6 text-[11px] text-stone">{c.ref}</span>}
       <span className="pr-6 text-[13px] font-semibold leading-snug text-charcoal">{c.client}</span>
       <span className="text-xs text-stone">{c.title}{c.month ? ` · ${c.month}` : ""}</span>
@@ -152,6 +151,21 @@ function PanelView({ panel, ctx, onClose, setPanel }: { panel: Panel; ctx: Ctx; 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const job = panel.mode === "edit" ? ctx.jobs[panel.id] : null;
+  const locked = job ? ctx.isLocked(job.id) : false;
+  const [delError, setDelError] = useState<string | null>(null);
+  const [deleting, startDelete] = useTransition();
+  function del() {
+    if (!job || !confirm(`Delete "${job.title}"? Its bookings and actions are deleted too. This can't be undone.`)) return;
+    setDelError(null);
+    startDelete(async () => {
+      const res = await deleteRecord("jobs", job.id);
+      if (res.error) return setDelError(res.error.includes("used elsewhere")
+        ? "This job has quotes or invoices, so it can't be deleted. Tick \"Archived\" instead to hide it from the board."
+        : res.error);
+      ctx.remove(job.id);
+      onClose();
+    });
+  }
   const title = panel.mode === "new" ? "New request" : job?.title ?? "Job";
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-charcoal/30" onClick={onClose}>
@@ -162,7 +176,10 @@ function PanelView({ panel, ctx, onClose, setPanel }: { panel: Panel; ctx: Ctx; 
             <span className="text-[11px] uppercase tracking-[.14em] text-stone">{panel.mode === "new" ? "Pipeline" : "Edit job"}</span>
             <h2 className="font-display text-2xl font-medium leading-tight text-charcoal">{title}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-stone hover:bg-cream hover:text-charcoal"><X size={18} aria-hidden /></button>
+          <div className="flex items-center gap-1">
+            {job && <LockToggle size="md" locked={locked} disabled={!ctx.canEdit} onToggle={() => ctx.setLocked(job.id, !locked)} />}
+            <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-stone hover:bg-cream hover:text-charcoal"><X size={18} aria-hidden /></button>
+          </div>
         </div>
         {panel.mode === "new" ? (
           <NewRequest stageId={panel.stageId} ctx={ctx} onCreated={(id) => setPanel({ mode: "edit", id })} />
@@ -176,9 +193,18 @@ function PanelView({ panel, ctx, onClose, setPanel }: { panel: Panel; ctx: Ctx; 
             </section>
             <section className="flex flex-col gap-3">
               <h3 className="text-xs font-semibold uppercase tracking-[.1em] text-stone">Details</h3>
-              <RecordForm key={job.id} table="jobs" id={job.id} initial={job} readOnly={!ctx.canEdit} cols={2}
+              {locked && ctx.canEdit && <p className="text-xs text-stone">This job is locked. Open the padlock at the top to edit or delete it.</p>}
+              <RecordForm key={`${job.id}-${locked}`} table="jobs" id={job.id} initial={job} readOnly={!ctx.canEdit || locked} cols={2}
                 fields={jobFields(ctx.entities, ctx.stages)} submitLabel="Save changes" />
             </section>
+            {ctx.canEdit && !locked && (
+              <div className="flex flex-col gap-2 border-t border-line pt-4">
+                <button type="button" onClick={del} disabled={deleting} className={`${btn.danger} self-start gap-1.5`}>
+                  <Trash2 size={13} aria-hidden /> {deleting ? "Deleting…" : "Delete this job"}
+                </button>
+                {delError && <p role="alert" className="text-sm text-onyx-dark">{delError}</p>}
+              </div>
+            )}
             <Link href={`/pipeline/${job.id}`} className="text-sm text-onyx-dark underline">Open full job page (bookings and documents)</Link>
           </>
         )}
@@ -198,7 +224,18 @@ export function Board({ columns, cards: initial, canEdit, jobs, actions, entitie
   useEffect(() => setCards(initial), [initial]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
   const dragging = useRef(false);
-  const ctx: Ctx = { canEdit, jobs, actions, entities, stages, people, profileId, open: setPanel, justDragged: () => dragging.current };
+  const lockOf = (id: string) => cards.find((c) => c.id === id)?.locked ?? true;
+  function setLocked(id: string, v: boolean) {
+    setCards((cur) => cur.map((c) => (c.id === id ? { ...c, locked: v } : c)));
+    start(async () => {
+      const res = await saveRecord("jobs", { locked: v }, id);
+      if (res.error) { setError(res.error); setCards((cur) => cur.map((c) => (c.id === id ? { ...c, locked: !v } : c))); }
+    });
+  }
+  const ctx: Ctx = {
+    canEdit, jobs, actions, entities, stages, people, profileId, open: setPanel, justDragged: () => dragging.current,
+    isLocked: lockOf, setLocked, remove: (id) => setCards((cur) => cur.filter((c) => c.id !== id)),
+  };
   const close = useCallback(() => setPanel(null), []);
 
   function onDragEnd(e: DragEndEvent) {

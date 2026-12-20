@@ -10,6 +10,7 @@ import { DOC_LABEL, STATUS_LABEL, fmtDate, money } from "@/lib/format";
 import type { Artist, Booking, Doc, DocTotals, Job, Skill } from "@/lib/types";
 import { CHECKS, bookingFields, jobFields } from "../fields";
 import { JobActions } from "@/components/JobActions";
+import { JobLock } from "./JobLock";
 import type { JobAction } from "@/lib/actions";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
@@ -64,8 +65,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       <Card title="Next actions" aside={<span className="text-xs text-stone">Deadlines and reminders show on the board and the dashboard</span>}>
         <JobActions jobId={j.id} actions={(acts ?? []) as JobAction[]} people={peopleList} canEdit={canEdit} />
       </Card>
-      <Card title="Job details">
-        <RecordForm table="jobs" id={j.id} initial={j} readOnly={!canEdit}
+      <Card title="Job details" aside={<JobLock id={j.id} locked={j.locked ?? true} canEdit={canEdit} />}>
+        {(j.locked ?? true) && canEdit && <p className="text-xs text-stone">This job is locked. Open the padlock to edit or delete it.</p>}
+        <RecordForm key={String(j.locked)} table="jobs" id={j.id} initial={j} readOnly={!canEdit || (j.locked ?? true)}
           fields={jobFields(ents, (stages ?? []).map((s) => ({ value: s.id, label: s.name })))}
           deletable={{ redirectTo: "/pipeline", label: "Delete this job and its bookings? Archive it instead if it has documents." }} />
       </Card>

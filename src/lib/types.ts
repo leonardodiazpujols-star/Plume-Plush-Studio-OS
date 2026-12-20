@@ -22,7 +22,7 @@ export type Stage = { id: string; name: string; color: string; sort: number; is_
 export type Job = {
   id: string; entity_id: string | null; billing_entity_id: string | null; stage_id: string | null; stage_sort: number;
   title: string; po_number: string | null; event_month: string | null; owner_id: string | null; notes: string;
-  created_at: string; stage_changed_at: string; est_value: number | null; est_currency: string; archived: boolean;
+  created_at: string; stage_changed_at: string; est_value: number | null; est_currency: string; archived: boolean; locked: boolean;
 };
 export type Booking = {
   id: string; job_id: string; venue: string | null; city: string | null; starts_at: string | null; ends_at: string | null;

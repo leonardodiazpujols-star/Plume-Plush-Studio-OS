@@ -41,7 +41,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
       ref: d ? `${d.doc_type === "quote" ? "Q" : d.doc_type === "invoice" ? "INV" : "CN"} ${d.number ?? "draft"}` : null,
       value: d ? money(totalBy[d.id], d.currency) : j.est_value ? `~${money(j.est_value, j.est_currency)}` : null,
       month: j.event_month ? fmtMonth(j.event_month) : null,
-      stageId: j.stage_id ?? firstStage, flags,
+      stageId: j.stage_id ?? firstStage, flags, locked: j.locked ?? true,
     };
   });
 
