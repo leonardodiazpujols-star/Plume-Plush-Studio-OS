@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useOptimistic, useState, useTransition } from "react";
 import { saveRecord } from "@/app/actions/records";
 import { Badge, btn } from "@/components/ui";
 import { fmtDate, money } from "@/lib/format";
 import type { ArtistPayment } from "@/lib/types";
 
-export function PaymentRow({ p, artist, job, canEdit }: { p: ArtistPayment; artist: string; job: string; canEdit: boolean }) {
-  const router = useRouter();
-  const [ref, setRef] = useState(p.artist_invoice_ref ?? "");
+export function PaymentRow({ p: saved, artist, job, canEdit }: { p: ArtistPayment; artist: string; job: string; canEdit: boolean }) {
+  // Shows the change straight away; if saving fails it snaps back and says why
+  const [p, apply] = useOptimistic(saved, (cur: ArtistPayment, v: Partial<ArtistPayment>) => ({ ...cur, ...v }));
+  const [ref, setRef] = useState(saved.artist_invoice_ref ?? "");
   const [, start] = useTransition();
-  const save = (v: Record<string, unknown>) => start(async () => { const r = await saveRecord("artist_payments", v, p.id); if (r.error) alert(r.error); router.refresh(); });
+  const save = (v: Partial<ArtistPayment>) => start(async () => { apply(v); const r = await saveRecord("artist_payments", v, saved.id); if (r.error) alert(r.error); });
   return (
     <tr>
       <td className="font-semibold">{artist}</td>

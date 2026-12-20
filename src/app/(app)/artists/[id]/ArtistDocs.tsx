@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { deleteRecord, saveRecord } from "@/app/actions/records";
@@ -12,7 +11,6 @@ import type { ArtistDoc } from "@/lib/types";
 import { DOC_KINDS } from "../fields";
 
 export function ArtistDocs({ artistId, docs, canEdit }: { artistId: string; docs: ArtistDoc[]; canEdit: boolean }) {
-  const router = useRouter();
   const [kind, setKind] = useState("public_liability");
   const [expires, setExpires] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -33,7 +31,6 @@ export function ArtistDocs({ artistId, docs, canEdit }: { artistId: string; docs
       if (res.error) return setError(res.error);
       setFile(null);
       setExpires("");
-      router.refresh();
     });
   }
 
@@ -55,7 +52,7 @@ export function ArtistDocs({ artistId, docs, canEdit }: { artistId: string; docs
                 <span className="flex-1 font-semibold">{DOC_KINDS[d.kind] ?? d.kind}</span>
                 <Badge tone={tone}>{d.expires_on ? `${d.expires_on < today() ? "Expired" : "Expires"} ${fmtDate(d.expires_on)}` : "No expiry"}</Badge>
                 {d.file_path && <button className={btn.small} onClick={() => open(d.file_path!)}>Open</button>}
-                {canEdit && <button className={btn.danger} onClick={() => start(async () => { if (confirm("Remove this document?")) { await deleteRecord("artist_documents", d.id); router.refresh(); } })}>Remove</button>}
+                {canEdit && <button className={btn.danger} onClick={() => start(async () => { if (confirm("Remove this document?")) { await deleteRecord("artist_documents", d.id); } })}>Remove</button>}
               </li>
             );
           })}

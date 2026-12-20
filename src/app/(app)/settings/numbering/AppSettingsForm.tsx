@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveRecord } from "@/app/actions/records";
 import { inputCls, labelCls } from "@/components/RecordForm";
@@ -9,7 +8,6 @@ import { btn } from "@/components/ui";
 type Alerts = { quote_no_reply_days: number; event_no_artist_days: number; compliance_open_days: number };
 
 export function AppSettingsForm({ initial, canEdit }: { initial: { min_margin_pct: number; quote_validity_days: number; cancellation_terms: string; vat_threshold_gbp: number; vat_warning_gbp: number; alerts: Alerts }; canEdit: boolean }) {
-  const router = useRouter();
   const [v, setV] = useState(initial);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -28,7 +26,7 @@ export function AppSettingsForm({ initial, canEdit }: { initial: { min_margin_pc
         const r = await saveRecord("app_settings", { key, value }, key, "key");
         if (r.error) { const ins = await saveRecord("app_settings", { key, value }); if (ins.error) return setMsg(ins.error); }
       }
-      setMsg("Saved"); router.refresh();
+      setMsg("Saved");
     }); }}>
       <fieldset disabled={!canEdit || pending} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {num("min_margin_pct", "Minimum margin %", "Quotes below this show a red warning")}

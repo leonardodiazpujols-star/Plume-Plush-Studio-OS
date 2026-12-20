@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireProfile } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 // Tables the generic editor may write to. Row level security in the database decides who may.
 const TABLES = [
@@ -23,7 +23,7 @@ function friendly(msg: string) {
 
 export async function saveRecord(table: Table, values: Record<string, unknown>, id?: string, key = "id"): Promise<Result> {
   if (!TABLES.includes(table)) return { error: "Unknown table" };
-  await requireProfile();
+  await requireUser();
   const supabase = await createClient();
   const clean = Object.fromEntries(Object.entries(values).filter(([k]) => k !== "id" && k !== "created_at"));
   if (id) {
@@ -40,7 +40,7 @@ export async function saveRecord(table: Table, values: Record<string, unknown>, 
 
 export async function deleteRecord(table: Table, id: string): Promise<Result> {
   if (!TABLES.includes(table)) return { error: "Unknown table" };
-  await requireProfile();
+  await requireUser();
   const supabase = await createClient();
   const { error, count } = await supabase.from(table).delete({ count: "exact" }).eq("id", id);
   if (error) return { error: friendly(error.message) };

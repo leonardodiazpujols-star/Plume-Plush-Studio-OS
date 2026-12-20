@@ -45,13 +45,13 @@ export function DocEditor(props: {
       const res = await saveDocument(doc.id, h, lines);
       if (res.error) return setMsg({ text: res.error, bad: true });
       setDirty(false);
-      if (after) await after(); else { setMsg({ text: "Saved" }); router.refresh(); }
+      if (after) await after(); else { setMsg({ text: "Saved" }); }
     });
   }
   function status(s: DocStatus, amount?: number) {
     const run = async () => {
       const r = await setDocumentStatus(doc.id, s, amount);
-      if (r.error) setMsg({ text: r.error, bad: true }); else { setH((x) => ({ ...x, status: s })); setMsg({ text: `Marked ${STATUS_LABEL[s].toLowerCase()}` }); router.refresh(); }
+      if (r.error) setMsg({ text: r.error, bad: true }); else { setH((x) => ({ ...x, status: s })); setMsg({ text: `Marked ${STATUS_LABEL[s].toLowerCase()}` }); }
     };
     if (dirty && canEdit) save(run); else start(run);
   }

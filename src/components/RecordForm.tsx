@@ -79,7 +79,6 @@ export function RecordForm({
       setSaved(true);
       if (onSaved && res.id) onSaved(res.id);
       if (redirectTo && res.id) router.push(redirectTo.replace("{id}", res.id));
-      else router.refresh();
       if (!id && !redirectTo) setVals(Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? false : f.type === "multi" ? [] : ""])));
     });
   }

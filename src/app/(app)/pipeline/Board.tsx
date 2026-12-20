@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { DndContext, PointerSensor, KeyboardSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { Pencil, Plus, X } from "lucide-react";
@@ -59,7 +58,6 @@ function JobCard({ c, ctx }: { c: CardData; ctx: Ctx }) {
 }
 
 function Lane({ col, cards, ctx, first }: { col: Column; cards: CardData[]; ctx: Ctx; first: boolean }) {
-  const router = useRouter();
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(col.name);
@@ -67,7 +65,6 @@ function Lane({ col, cards, ctx, first }: { col: Column; cards: CardData[]; ctx:
     setEditing(false);
     if (name.trim() && name !== col.name) {
       await saveRecord("pipeline_stages", { name: name.trim() }, col.id);
-      router.refresh();
     }
   }
   const addCard = ctx.canEdit && first && (
@@ -147,7 +144,6 @@ function NewRequest({ stageId, ctx, onCreated }: { stageId: string; ctx: Ctx; on
 }
 
 function PanelView({ panel, ctx, onClose, setPanel }: { panel: Panel; ctx: Ctx; onClose: () => void; setPanel: (p: Panel) => void }) {
-  const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -169,7 +165,7 @@ function PanelView({ panel, ctx, onClose, setPanel }: { panel: Panel; ctx: Ctx; 
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-stone hover:bg-cream hover:text-charcoal"><X size={18} aria-hidden /></button>
         </div>
         {panel.mode === "new" ? (
-          <NewRequest stageId={panel.stageId} ctx={ctx} onCreated={(id) => { router.refresh(); setPanel({ mode: "edit", id }); }} />
+          <NewRequest stageId={panel.stageId} ctx={ctx} onCreated={(id) => setPanel({ mode: "edit", id })} />
         ) : !job ? (
           <p className="text-sm text-stone">Loading…</p>
         ) : (
@@ -195,7 +191,6 @@ export function Board({ columns, cards: initial, canEdit, jobs, actions, entitie
   columns: Column[]; cards: CardData[]; canEdit: boolean; jobs: Record<string, Job>; actions: JobAction[];
   entities: Opt[]; stages: Opt[]; people: Person[]; profileId: string;
 }) {
-  const router = useRouter();
   const [cards, setCards] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -216,7 +211,6 @@ export function Board({ columns, cards: initial, canEdit, jobs, actions, entitie
     start(async () => {
       const res = await saveRecord("jobs", { stage_id: to, stage_changed_at: new Date().toISOString() }, id);
       if (res.error) { setError(res.error); setCards(initial); }
-      router.refresh();
     });
   }
 
