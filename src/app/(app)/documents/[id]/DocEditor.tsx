@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { createDocument, saveDocument, setDocumentStatus, type LineInput } from "@/app/actions/documents";
+import { createDocument, saveDocument, setDocumentStatus, setReceivedDate, type LineInput } from "@/app/actions/documents";
 import { inputCls, labelCls } from "@/components/RecordForm";
 import { Badge, btn, statusTone } from "@/components/ui";
-import { CURRENCIES, DOC_LABEL, STATUS_LABEL, money } from "@/lib/format";
+import { CURRENCIES, DOC_LABEL, STATUS_LABEL, bankReady, money, today } from "@/lib/format";
 import type { BankAccount, Doc, DocLine, DocStatus, RateCardItem } from "@/lib/types";
 
 type Opt = { value: string; label: string };
@@ -21,6 +21,7 @@ export function DocEditor(props: {
   const [lines, setLines] = useState<LineInput[]>(props.lines.map((l) => ({ description: l.description, quantity: Number(l.quantity), unit_price: Number(l.unit_price), unit_cost: l.unit_cost === null ? null : Number(l.unit_cost), is_admin_fee: l.is_admin_fee })));
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [received, setReceived] = useState(doc.paid_at?.slice(0, 10) ?? today());
   const [pending, start] = useTransition();
 
   const linesLocked = !(doc.status === "draft" || (doc.doc_type === "quote" && doc.status === "sent"));
@@ -50,7 +51,7 @@ export function DocEditor(props: {
   }
   function status(s: DocStatus, amount?: number) {
     const run = async () => {
-      const r = await setDocumentStatus(doc.id, s, amount);
+      const r = await setDocumentStatus(doc.id, s, amount, received || undefined);
       if (r.error) setMsg({ text: r.error, bad: true }); else { setH((x) => ({ ...x, status: s })); setMsg({ text: `Marked ${STATUS_LABEL[s].toLowerCase()}` }); }
     };
     if (dirty && canEdit) save(run); else start(run);
@@ -63,6 +64,12 @@ export function DocEditor(props: {
     });
   }
 
+  // Changing currency also switches to the account that holds it
+  function setCurrency(c: string) {
+    const match = banks.find((b) => b.id === h.bank_account_id && b.currency === c) ?? banks.find((b) => b.currency === c);
+    setH({ ...h, currency: c, bank_account_id: match?.id ?? null }); setDirty(true);
+  }
+  const bank = banks.find((b) => b.id === h.bank_account_id);
   const sym = h.currency;
   const field = "flex flex-col gap-2";
   return (
@@ -79,9 +86,16 @@ export function DocEditor(props: {
         </>}
         {canEdit && doc.doc_type === "quote" && (h.status === "accepted" || h.status === "sent") && <button className={btn.small} disabled={pending} onClick={() => derive("invoice")}>Turn into invoice</button>}
         {canEdit && doc.doc_type === "invoice" && ["sent", "overdue", "part_paid"].includes(h.status) && props.canMarkPaid && <>
+          <label className="flex items-center gap-2 text-xs text-stone">Received on
+            <input type="date" className="h-9 rounded-lg border border-line px-2 text-charcoal" value={received} onChange={(e) => setReceived(e.target.value)} /></label>
           <button className={btn.small} disabled={pending} onClick={() => status("paid")}>Mark paid</button>
           <button className={btn.small} disabled={pending} onClick={() => { const a = prompt(`Amount received so far (${sym})`, String(h.amount_paid || "")); if (a) status("part_paid", Number(a)); }}>Part paid</button>
         </>}
+        {canEdit && doc.doc_type === "invoice" && h.status === "paid" && props.canMarkPaid && (
+          <label className="flex items-center gap-2 text-xs text-stone">{doc.paid_at ? "Received on" : "Received on (not set yet)"}
+            <input type="date" className="h-9 rounded-lg border border-line px-2 text-charcoal" value={received} onChange={(e) => setReceived(e.target.value)} />
+            {received && received !== doc.paid_at?.slice(0, 10) && <button className={btn.small} disabled={pending} onClick={() => start(async () => { const r = await setReceivedDate(doc.id, received); setMsg(r.error ? { text: r.error, bad: true } : { text: "Payment date saved" }); })}>Save date</button>}</label>
+        )}
         {canEdit && doc.doc_type === "invoice" && h.status === "sent" && <button className={btn.small} disabled={pending} onClick={() => status("overdue")}>Overdue</button>}
         {canEdit && doc.doc_type === "invoice" && h.status !== "draft" && h.status !== "void" && <button className={btn.small} disabled={pending} onClick={() => derive("credit_note")}>Credit note</button>}
         {canEdit && h.status === "draft" && <button className={btn.danger} disabled={pending} onClick={() => confirm("Void this document? The number stays used.") && status("void")}>Void</button>}
@@ -113,15 +127,17 @@ export function DocEditor(props: {
               <input id="d-pay" type="date" className={inputCls} value={h.pay_by ?? ""} onChange={(e) => set("pay_by", e.target.value || null)} /></div>
           )}
           <div className={field}><label className={labelCls} htmlFor="d-cur">Currency</label>
-            <select id="d-cur" className={inputCls} value={h.currency} disabled={linesLocked} onChange={(e) => set("currency", e.target.value)}>
+            <select id="d-cur" className={inputCls} value={h.currency} disabled={linesLocked} onChange={(e) => setCurrency(e.target.value)}>
               {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
             </select>
-            {h.currency !== "GBP" && <span className="text-xs text-stone">{h.fx_rate_to_base ? `Locked at £${Number(h.fx_rate_to_base).toFixed(4)} per ${h.currency} on save` : "Rate locks when you save"}</span>}</div>
+            {h.currency !== "GBP" && <span className="text-xs text-stone">{h.fx_rate_to_base && h.currency === doc.currency ? `Locked at £${Number(h.fx_rate_to_base).toFixed(4)} per ${h.currency} on save` : "Rate locks when you save"}</span>}</div>
           <div className={field}><label className={labelCls} htmlFor="d-bank">Pay into</label>
             <select id="d-bank" className={inputCls} value={h.bank_account_id ?? ""} onChange={(e) => set("bank_account_id", e.target.value || null)}>
               <option value="">Choose account…</option>{banks.map((b) => <option key={b.id} value={b.id}>{b.label} ({b.currency})</option>)}
             </select>
-            {h.bank_account_id && banks.find((b) => b.id === h.bank_account_id)?.currency !== h.currency && <span className="text-xs text-onyx-dark">Account currency differs from the document.</span>}</div>
+            {!bank ? <span className="text-xs text-onyx-dark">No account chosen: no bank details will print on the PDF.</span>
+              : bank.currency !== h.currency ? <span className="text-xs text-onyx-dark">Account currency differs from the document.</span>
+              : !bankReady(bank) && <span className="text-xs text-onyx-dark">Bank details for {bank.label} aren&apos;t filled in yet. Add them in <Link href="/settings/company">Settings</Link> before sending.</span>}</div>
           <div className={field}><label className={labelCls} htmlFor="d-stage">Payment stage</label>
             <input id="d-stage" className={inputCls} value={h.stage_label ?? ""} onChange={(e) => set("stage_label", e.target.value || null)} placeholder="e.g. 50% remaining payment" /></div>
           <div className={field}><label className={labelCls} htmlFor="d-dep">Deposit %</label>

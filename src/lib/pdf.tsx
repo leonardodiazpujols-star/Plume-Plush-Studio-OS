@@ -1,13 +1,13 @@
 import path from "node:path";
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { fmtDate, money } from "@/lib/format";
+import { bankReady, fmtDate, money } from "@/lib/format";
 import type { BankAccount, BillingEntity, BusinessEntity, Doc, DocLine } from "@/lib/types";
 
 const pink = "#A77D8B";
 const s = StyleSheet.create({
   page: { padding: 40, fontSize: 9, fontFamily: "Helvetica", color: "#2C2C2C" },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  logo: { width: 80 },
+  logo: { width: 190, marginTop: 12 },
   title: { fontFamily: "Times-Roman", fontSize: 34, letterSpacing: 1 },
   row: { flexDirection: "row" },
   bold: { fontFamily: "Helvetica-Bold" },
@@ -28,7 +28,7 @@ export function DocumentPDF({ doc, lines, client, bank, entity }: { doc: Doc; li
       <Page size="A4" style={s.page}>
         <View style={s.top}>
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <Image style={s.logo} src={path.join(process.cwd(), "public", "logo.png")} />
+          <Image style={s.logo} src={path.join(process.cwd(), "public", "wordmark-charcoal.png")} />
           <Text style={s.title}>{title}</Text>
         </View>
 
@@ -84,12 +84,12 @@ export function DocumentPDF({ doc, lines, client, bank, entity }: { doc: Doc; li
               <Text style={[s.bold, { marginBottom: 6 }]}>PAYMENT INFORMATION</Text>
               {bank.bank_name ? <Text style={{ marginBottom: 6 }}>{bank.bank_name}</Text> : null}
               {bank.account_name ? <Text>Account Name: {bank.account_name}</Text> : null}
-              <Text>{bank.details}</Text>
+              {bankReady(bank) ? <Text>{bank.details}</Text> : null}
               {doc.pay_by ? <Text style={{ marginTop: 8 }}><Text style={s.bold}>Pay by: </Text>{fmtDate(doc.pay_by, "long")}</Text> : null}
             </> : null}
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={{ fontFamily: "Times-Roman", fontSize: 14, marginBottom: 4 }}>{"Plume & Plush"}</Text>
+            <Text style={[s.bold, { marginBottom: 4 }]}>{entity?.name ?? "Plume & Plush"}</Text>
             {(entity?.address ?? "").split("\n").map((l, i) => <Text key={i}>{l}</Text>)}
             {entity?.company_no ? <Text style={s.small}>Company no. {entity.company_no}</Text> : null}
             {entity?.vat_no ? <Text style={s.small}>VAT {entity.vat_no}</Text> : null}
