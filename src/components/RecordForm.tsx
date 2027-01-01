@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteRecord, saveRecord } from "@/app/actions/records";
 import { btn } from "./ui";
+import { fromWall, toWall } from "@/lib/tz";
 
 export type Field = {
   name: string;
@@ -14,6 +15,7 @@ export type Field = {
   required?: boolean;
   wide?: boolean;
   hint?: string;
+  tzField?: string; // datetime only: the field holding the venue's time zone, so times are typed and shown in local time there
 };
 
 type Values = Record<string, unknown>;
@@ -21,9 +23,11 @@ type Values = Record<string, unknown>;
 export const inputCls = "h-[44px] w-full rounded-xl border border-[#DCCFC5] bg-white px-3.5 text-sm text-charcoal disabled:bg-cream";
 export const labelCls = "text-xs font-semibold uppercase tracking-[.08em] text-stone";
 
-function toInput(f: Field, v: unknown): string {
+function toInput(f: Field, v: unknown, all: Values = {}): string {
   if (v === null || v === undefined) return "";
   if (f.type === "datetime" && typeof v === "string") {
+    const tz = f.tzField ? all[f.tzField] : null;
+    if (tz) return toWall(v, String(tz));
     const d = new Date(v);
     const off = d.getTimezoneOffset() * 60000;
     return new Date(d.getTime() - off).toISOString().slice(0, 16);
@@ -33,12 +37,13 @@ function toInput(f: Field, v: unknown): string {
   return String(v);
 }
 
-function fromInput(f: Field, raw: unknown): unknown {
+function fromInput(f: Field, raw: unknown, all: Values = {}): unknown {
   if (f.type === "checkbox") return !!raw;
   if (f.type === "multi") return raw ?? [];
   const s = String(raw ?? "").trim();
   if (s === "") return f.type === "tags" ? [] : null;
   if (f.type === "number") return Number(s);
+  if (f.type === "datetime" && f.tzField && all[f.tzField]) return fromWall(s, String(all[f.tzField]));
   if (f.type === "datetime") return new Date(s).toISOString();
   if (f.type === "month") return `${s}-01`;
   if (f.type === "tags") return s.split(",").map((t) => t.trim()).filter(Boolean);
@@ -62,7 +67,7 @@ export function RecordForm({
   idKey?: string;
 }) {
   const router = useRouter();
-  const [vals, setVals] = useState<Values>(() => Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? !!initial[f.name] : f.type === "multi" ? (initial[f.name] ?? []) : toInput(f, initial[f.name])])));
+  const [vals, setVals] = useState<Values>(() => Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? !!initial[f.name] : f.type === "multi" ? (initial[f.name] ?? []) : toInput(f, initial[f.name], initial)])));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -72,7 +77,12 @@ export function RecordForm({
     setError(null);
     setSaved(false);
     const payload: Values = { ...fixed };
-    for (const f of fields) payload[f.name] = fromInput(f, vals[f.name]);
+    for (const f of fields) {
+      const v = fromInput(f, vals[f.name], vals);
+      // Empty text stays empty text where the database doesn't accept "nothing"; on a new record its own defaults apply
+      if (v === null && !id) continue;
+      payload[f.name] = v === null && (f.type === "textarea" || initial[f.name] === "") ? "" : v;
+    }
     start(async () => {
       const res = await saveRecord(table, payload, id, idKey);
       if (res.error) return setError(res.error);

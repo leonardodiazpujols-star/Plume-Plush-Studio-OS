@@ -15,7 +15,7 @@ export type Artist = {
   id: string; name: string; city: string | null; country: string | null; willing_to_travel: boolean;
   languages: string[]; skills: string[]; hourly_rate: number | null; day_rate: number | null; rate_currency: string;
   agreement_signed: boolean; self_billing_agreed: boolean; email: string | null; phone: string | null;
-  instagram: string | null; portfolio_url: string | null; notes: string; active: boolean;
+  instagram: string | null; portfolio_url: string | null; notes: string; active: boolean; whatsapp_ok: boolean;
 };
 export type ArtistDoc = { id: string; artist_id: string; kind: string; file_path: string | null; expires_on: string | null; notes: string };
 export type Stage = { id: string; name: string; color: string; sort: number; is_side_lane: boolean };
@@ -29,6 +29,7 @@ export type Booking = {
   hours: number | null; artist_id: string | null; skill_id: string | null; artist_rate: number | null;
   artist_currency: string | null; travel_fees: number | null; chk_pl_ra: boolean; chk_pat: boolean;
   chk_poc_sent: boolean; chk_guidelines_sent: boolean; chk_test: boolean; notes: string;
+  timezone: string | null; poc_name: string | null; poc_phone: string | null; share_token: string;
 };
 export type DocType = "quote" | "invoice" | "credit_note";
 export type DocStatus = "draft" | "sent" | "accepted" | "rejected" | "expired" | "paid" | "part_paid" | "overdue" | "void";

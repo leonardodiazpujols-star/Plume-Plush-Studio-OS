@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/settings/numbering", label: "Numbering & defaults" },
   { href: "/settings/pipeline", label: "Pipeline stages" },
   { href: "/settings/rates", label: "Rate card & crafts" },
+  { href: "/settings/notifications", label: "Messages" },
   { href: "/settings/users", label: "Users & access" },
 ];
 

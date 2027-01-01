@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import { createDocument, saveDocument, setDocumentStatus, type LineInput } from "@/app/actions/documents";
 import { inputCls, labelCls } from "@/components/RecordForm";
 import { Badge, btn, statusTone } from "@/components/ui";
+import { EmailDocument } from "@/components/notify/EmailDocument";
 import { CURRENCIES, DOC_LABEL, STATUS_LABEL, money } from "@/lib/format";
 import type { BankAccount, Doc, DocLine, DocStatus, RateCardItem } from "@/lib/types";
 
@@ -72,6 +73,7 @@ export function DocEditor(props: {
         {linesLocked && doc.doc_type !== "quote" && <span className="text-xs text-stone">Sent documents are locked. Use a credit note to correct.</span>}
         <span className="flex-1" />
         <a className={btn.small} href={`/documents/${doc.id}/pdf`} target="_blank" rel="noopener">Download PDF</a>
+        {canEdit && props.canSend && h.status !== "void" && <EmailDocument id={doc.id} disabled={dirty || pending} onSent={() => { if (h.status === "draft") setH((x) => ({ ...x, status: "sent" })); }} />}
         {canEdit && h.status === "draft" && props.canSend && <button className={btn.small} disabled={pending} onClick={() => status("sent")}>Mark as sent</button>}
         {canEdit && doc.doc_type === "quote" && h.status === "sent" && <>
           <button className={btn.small} disabled={pending} onClick={() => status("accepted")}>Client accepted</button>

@@ -11,6 +11,7 @@ import type { Artist, Booking, Doc, DocTotals, Job, Skill } from "@/lib/types";
 import { CHECKS, bookingFields, jobFields } from "../fields";
 import { JobActions } from "@/components/JobActions";
 import { JobLock } from "./JobLock";
+import { ArtistMessages } from "@/components/notify/ArtistMessages";
 import type { JobAction } from "@/lib/actions";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
@@ -105,6 +106,8 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </details>
         )}
       </Card>
+
+      <ArtistMessages jobId={j.id} />
 
       {seeDocs && (
         <Card title="Quotes & invoices">
