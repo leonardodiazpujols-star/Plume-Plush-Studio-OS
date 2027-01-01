@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -13,6 +13,12 @@ const ICONS = {
   dashboard: LayoutGrid, pipeline: Columns3, planning: CalendarDays, clients: Building2, artists: Feather,
   docs: FileText, payments: Wallet, reports: BarChart3, settings: Settings,
 } as const;
+
+/** Pulses on the clicked item until its page is ready. (A route-level loading.tsx made same-page tab links drop clicks.) */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" aria-label="Loading" className="ml-auto h-2 w-2 flex-none animate-pulse rounded-full bg-gold" /> : null;
+}
 
 export type NavItem = { key: keyof typeof ICONS; label: string; href: string };
 
@@ -46,6 +52,7 @@ export function Sidebar({ items, name, roleLabel }: { items: NavItem[]; name: st
         className={`flex items-center gap-3 rounded-[10px] px-3.5 py-3 ${active ? "bg-gold/15 font-semibold text-gold" : "text-[#E9E1D6] hover:bg-white/5"}`}>
         <Icon size={18} strokeWidth={1.6} aria-hidden />
         {open && <span>{i.label}</span>}
+        <Pending />
       </Link>
     );
   };
