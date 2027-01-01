@@ -11,9 +11,12 @@ export type Contact = {
   email: string | null; phone: string | null; is_billing: boolean;
 };
 export type Skill = { id: string; name: string; sort: number };
+export type Level = "vip" | "professional" | "average";
 export type Artist = {
   id: string; name: string; city: string | null; country: string | null; willing_to_travel: boolean;
   languages: string[]; skills: string[]; hourly_rate: number | null; day_rate: number | null; rate_currency: string;
+  level: Level | null; do_not_book: boolean; blacklisted_by: string[]; covers: string | null;
+  travel: "yes" | "potentially" | "no" | null; rate_note: string | null;
   agreement_signed: boolean; self_billing_agreed: boolean; email: string | null; phone: string | null;
   instagram: string | null; portfolio_url: string | null; notes: string; active: boolean;
 };
@@ -29,6 +32,14 @@ export type Booking = {
   hours: number | null; artist_id: string | null; skill_id: string | null; artist_rate: number | null;
   artist_currency: string | null; travel_fees: number | null; chk_pl_ra: boolean; chk_pat: boolean;
   chk_poc_sent: boolean; chk_guidelines_sent: boolean; chk_test: boolean; notes: string;
+  artist_status: BookingStage; archived: boolean;
+};
+/** Set by the database: "confirmed" exactly when artist_id is set. */
+export type BookingStage = "to_book" | "waiting" | "no_answer" | "rejected" | "confirmed";
+export type ContactStatus = "waiting" | "confirmed" | "rejected" | "no_answer" | "released";
+export type ArtistContact = {
+  id: string; job_id: string; booking_id: string | null; artist_id: string; status: ContactStatus;
+  contacted_on: string; notes: string;
 };
 export type DocType = "quote" | "invoice" | "credit_note";
 export type DocStatus = "draft" | "sent" | "accepted" | "rejected" | "expired" | "paid" | "part_paid" | "overdue" | "void";

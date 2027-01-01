@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireArea } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { allArtistNames } from "@/lib/artists";
 import { Card, Empty, PageHeader, Stat, Table, Tabs } from "@/components/ui";
 import { RecordForm } from "@/components/RecordForm";
 import { CURRENCIES, fmtMonth, money, today } from "@/lib/format";
@@ -14,7 +15,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   let q = supabase.from("artist_payments").select("*, bookings(job_id, jobs(title))").order("payment_month", { ascending: true });
   if (show === "open") q = q.is("paid_on", null);
   if (show === "paid") q = q.not("paid_on", "is", null);
-  const [{ data }, { data: artists }] = await Promise.all([q, supabase.from("artists").select("id,name").order("name")]);
+  const [{ data }, { data: artists }] = await Promise.all([q, allArtistNames(supabase).then((data) => ({ data }))]);
   const rows = (data ?? []) as (ArtistPayment & { bookings: { job_id: string; jobs: { title: string } | null } | null })[];
   const name = Object.fromEntries((artists ?? []).map((a) => [a.id, a.name]));
   const thisMonth = today().slice(0, 7);
