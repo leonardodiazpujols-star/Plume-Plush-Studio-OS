@@ -19,7 +19,7 @@ export type Artist = {
   level: Level | null; do_not_book: boolean; blacklisted_by: string[]; covers: string | null;
   travel: "yes" | "potentially" | "no" | null; rate_note: string | null;
   agreement_signed: boolean; self_billing_agreed: boolean; email: string | null; phone: string | null;
-  instagram: string | null; portfolio_url: string | null; notes: string; active: boolean;
+  instagram: string | null; portfolio_url: string | null; notes: string; active: boolean; whatsapp_ok: boolean;
 };
 export type ArtistDoc = { id: string; artist_id: string; kind: string; file_path: string | null; expires_on: string | null; notes: string };
 export type Stage = { id: string; name: string; color: string; sort: number; is_side_lane: boolean };
@@ -33,6 +33,7 @@ export type Booking = {
   hours: number | null; artist_id: string | null; skill_id: string | null; artist_rate: number | null;
   artist_currency: string | null; travel_fees: number | null; chk_pl_ra: boolean; chk_pat: boolean;
   chk_poc_sent: boolean; chk_guidelines_sent: boolean; chk_test: boolean; notes: string;
+  timezone: string | null; poc_name: string | null; poc_phone: string | null; share_token: string;
   artist_status: BookingStage; archived: boolean;
 };
 /** Set by the database: "confirmed" exactly when artist_id is set. */

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutGrid, Columns3, CalendarDays, Building2, Feather, FileText, Wallet, BarChart3, Settings,
+  LayoutGrid, Columns3, CalendarDays, Building2, Feather, FileText, Wallet, BarChart3, Settings, Images,
   ChevronLeft, ChevronRight, LogOut,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const ICONS = {
   dashboard: LayoutGrid, pipeline: Columns3, planning: CalendarDays, clients: Building2, artists: Feather,
-  docs: FileText, payments: Wallet, reports: BarChart3, settings: Settings,
+  docs: FileText, payments: Wallet, reports: BarChart3, settings: Settings, photos: Images,
 } as const;
 
 export type NavItem = { key: keyof typeof ICONS; label: string; href: string };

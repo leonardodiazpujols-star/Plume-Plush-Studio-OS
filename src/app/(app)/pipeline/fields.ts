@@ -1,5 +1,6 @@
 import type { Field } from "@/components/RecordForm";
 import { CURRENCIES } from "@/lib/format";
+import { TIMEZONES } from "@/lib/tz";
 
 const cur = CURRENCIES.map((c) => ({ value: c, label: c }));
 
@@ -21,8 +22,11 @@ export function bookingFields(skills: { value: string; label: string }[], showFe
   const f: Field[] = [
     { name: "venue", label: "Venue / store" },
     { name: "city", label: "City" },
-    { name: "starts_at", label: "Starts", type: "datetime" },
-    { name: "ends_at", label: "Ends", type: "datetime" },
+    { name: "timezone", label: "Venue time zone", type: "select", options: TIMEZONES, hint: "Times below are local time at the venue" },
+    { name: "starts_at", label: "Starts", type: "datetime", tzField: "timezone" },
+    { name: "ends_at", label: "Ends", type: "datetime", tzField: "timezone" },
+    { name: "poc_name", label: "Contact on the day", placeholder: "Who the artist asks for" },
+    { name: "poc_phone", label: "Contact's phone" },
     { name: "hours", label: "Hours", type: "number" },
     { name: "skill_id", label: "Craft", type: "select", options: skills },
   ];

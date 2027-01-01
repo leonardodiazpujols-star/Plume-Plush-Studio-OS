@@ -13,6 +13,7 @@ import type { Booking, Doc, DocTotals, Job, Skill } from "@/lib/types";
 import { CHECKS, bookingFields, jobFields } from "../fields";
 import { JobActions } from "@/components/JobActions";
 import { JobLock } from "./JobLock";
+import { ArtistMessages } from "@/components/notify/ArtistMessages";
 import type { JobAction } from "@/lib/actions";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
@@ -116,6 +117,8 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       <Card title="Artists contacted for the whole project" aside={<span className="text-xs text-stone">For when no date or venue is set yet</span>}>
         <ArtistContacts jobId={j.id} bookingId={null} brand={brand} canEdit={editPlanning} contacts={contacts.filter((c) => !c.booking_id)} />
       </Card>
+
+      <ArtistMessages jobId={j.id} />
 
       {seeDocs && (
         <Card title="Quotes & invoices">

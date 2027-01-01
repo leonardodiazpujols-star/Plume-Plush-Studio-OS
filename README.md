@@ -26,3 +26,10 @@ cp .env.example .env.local   # fill in keys
 npm install
 npm run dev
 ```
+
+## Messages (email and WhatsApp)
+Settings › Messages has three modes: Off (default), Test (everything goes to one test address) and Live. Keys live only in Vercel's environment variables:
+- Email: `SMTP_USER` (the Google Workspace mailbox that sends) and `SMTP_PASSWORD` (a Google app password). Optional: `SMTP_FROM`, `SMTP_HOST`, `SMTP_PORT`.
+- WhatsApp: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, plus the four approved templates listed in `docs/whatsapp-templates.md`.
+
+The database runs `notifications_tick()` every 10 minutes; it calls `/api/notifications/run` with a key stored in `notification_private`.

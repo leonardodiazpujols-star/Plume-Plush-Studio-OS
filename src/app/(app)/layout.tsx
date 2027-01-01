@@ -15,6 +15,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Areas set to "No access" are hidden from the menu
   const items: NavItem[] = AREAS.filter((a) => levelFor(profile, a.key) !== "none").map((a) => ({ key: a.key, label: a.label, href: a.href }));
 
+  const plan = items.findIndex((i) => i.key === "planning");
+  if (plan >= 0) items.splice(plan + 1, 0, { key: "photos", label: "Event Photos", href: "/photos" });
+
   return (
     <div className="flex min-h-screen flex-wrap">
       <Sidebar items={items} name={profile.full_name || profile.email} roleLabel={roleLabel} />
