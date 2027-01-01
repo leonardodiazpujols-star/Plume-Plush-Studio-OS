@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadNotifySettings } from "@/lib/notify/config";
 import { venueDate, venueHours } from "@/lib/tz";
+import { timeUnset } from "@/lib/notify/templates";
 import { openShare } from "./access";
 import { Feedback, Uploader, WhatsAppConsent } from "./ShareForms";
 
@@ -33,7 +34,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   ]);
   const b = s.info, tz = b.timezone || "Europe/London";
   const facts = ([["Client", b.client], ["Craft", b.craft], ["Venue", [b.venue, b.city].filter(Boolean).join(", ")],
-    ["Date", b.starts_at ? venueDate(b.starts_at, tz) : "To be confirmed"], ["Time", b.starts_at && b.timezone ? `${venueHours(b.starts_at, b.ends_at, tz)} (local time)` : "To be confirmed"],
+    ["Date", b.starts_at ? venueDate(b.starts_at, tz) : "To be confirmed"], ["Time", b.starts_at && b.timezone && !timeUnset(b) ? `${venueHours(b.starts_at, b.ends_at, tz)} (local time)` : "To be confirmed"],
     ["Contact on the day", b.poc_name ?? ""]] as [string, string][]).filter(([, v]) => v);
   return (
     <Shell>

@@ -12,7 +12,7 @@ const STATUS: Record<string, [string, Tone]> = { queued: ["Waiting to send", "wa
 const when = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
 type Row = {
-  id: string; venue: string | null; starts_at: string | null; timezone: string | null; poc_name: string | null; poc_phone: string | null; share_token: string;
+  id: string; venue: string | null; starts_at: string | null; ends_at: string | null; timezone: string | null; poc_name: string | null; poc_phone: string | null; share_token: string;
   artists: { id: string; name: string; email: string | null } | null;
 };
 
@@ -23,7 +23,7 @@ export async function ArtistMessages({ jobId }: { jobId: string }) {
   const canEdit = levelFor(me, "planning") === "edit";
   const supabase = await createClient();
   const [{ data: bookings }, { data: brief }, cfg] = await Promise.all([
-    supabase.from("bookings").select("id,venue,starts_at,timezone,poc_name,poc_phone,share_token, artists(id,name,email)").eq("job_id", jobId).not("artist_id", "is", null).order("starts_at"),
+    supabase.from("bookings").select("id,venue,starts_at,ends_at,timezone,poc_name,poc_phone,share_token, artists(id,name,email)").eq("job_id", jobId).not("artist_id", "is", null).order("starts_at"),
     supabase.from("job_briefs").select("body").eq("job_id", jobId).maybeSingle(),
     loadNotifySettings(supabase),
   ]);

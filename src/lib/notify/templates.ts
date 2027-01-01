@@ -21,11 +21,15 @@ const place = (b: BookingInfo) => [b.venue, b.city].filter(Boolean).join(", ");
 /** WhatsApp variables can't contain line breaks, tabs or long runs of spaces. */
 const flat = (s: string) => s.replace(/\s+/g, " ").trim();
 
+/** Dates added without a time are stored as 12:00 UTC with no end. That isn't a real start time, so never tell an artist it is. */
+export const timeUnset = (b: Pick<BookingInfo, "starts_at" | "ends_at">) => !b.ends_at && !!b.starts_at && new Date(b.starts_at).toISOString().slice(11, 16) === "12:00";
+
 /** What still has to be filled in before a booking message makes sense to the artist. */
-export function missingFor(kind: ArtistKind, b: Pick<BookingInfo, "venue" | "starts_at" | "timezone" | "poc_name" | "poc_phone" | "brief">): string[] {
+export function missingFor(kind: ArtistKind, b: Pick<BookingInfo, "venue" | "starts_at" | "ends_at" | "timezone" | "poc_name" | "poc_phone" | "brief">): string[] {
   const m: string[] = [];
   if (!b.venue) m.push("venue");
   if (!b.starts_at) m.push("date and time");
+  else if (kind !== "artist_followup" && timeUnset(b)) m.push("start and end time");
   if (!b.timezone) m.push("venue time zone");
   if (kind === "artist_confirmed" && !b.brief.trim()) m.push("brief");
   if (kind === "artist_reminder") {
@@ -38,7 +42,7 @@ export function missingFor(kind: ArtistKind, b: Pick<BookingInfo, "venue" | "sta
 export function bookingMessage(kind: Exclude<ArtistKind, "artist_paid">, b: BookingInfo): Message {
   const tz = b.timezone || "Europe/London";
   const date = b.starts_at ? venueDate(b.starts_at, tz) : "Date to be confirmed";
-  const hours = b.starts_at ? `${venueHours(b.starts_at, b.ends_at, tz)} (local time)` : "To be confirmed";
+  const hours = b.starts_at && !timeUnset(b) ? `${venueHours(b.starts_at, b.ends_at, tz)} (local time)` : "To be confirmed";
   const poc = [b.poc_name, b.poc_phone].filter(Boolean).join(", ");
   const facts = ([["Project", b.project], ["Client", b.client], ["Craft", b.craft], ["Venue", place(b)], ["Date", date], ["Time", hours], ["Contact on the day", poc]] as [string, string][])
     .filter(([, v]) => v);
