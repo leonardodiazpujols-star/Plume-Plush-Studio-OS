@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireArea } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { allArtistNames } from "@/lib/artists";
 import { Card, Empty, PageHeader, Stat, Table, Tabs } from "@/components/ui";
 import { RecordForm } from "@/components/RecordForm";
 import { CURRENCIES, fmtMonth, money, today } from "@/lib/format";
@@ -17,7 +18,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const show = ["open", "paid", "all"].includes(sp.show ?? "") ? sp.show! : "open";
   const supabase = await createClient();
   const q = supabase.from("artist_payments").select("*, bookings(job_id, jobs(title))").order("payment_month", { ascending: true });
-  const [{ data }, { data: artists }, { data: arch }] = await Promise.all([q, supabase.from("artists").select("id,name").order("name"), supabase.from("payment_archive_years").select("year")]);
+  const [{ data }, { data: artists }, { data: arch }] = await Promise.all([q, allArtistNames(supabase).then((data) => ({ data })), supabase.from("payment_archive_years").select("year")]);
   const every = (data ?? []) as (ArtistPayment & { bookings: { job_id: string; jobs: { title: string } | null } | null })[];
   const name = Object.fromEntries((artists ?? []).map((a) => [a.id, a.name]));
   const archived = new Set((arch ?? []).map((a) => Number(a.year)));
