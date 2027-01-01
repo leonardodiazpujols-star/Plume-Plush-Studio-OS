@@ -12,6 +12,9 @@ const TABLES = [
 ] as const;
 type Table = (typeof TABLES)[number];
 
+// Text columns that can't be empty (null) in the database; an empty box is saved as "".
+const BLANK_TEXT = new Set(["notes", "legal_name", "address", "required_docs", "status_note"]);
+
 export type Result = { error?: string; id?: string };
 
 function friendly(msg: string) {
@@ -25,7 +28,8 @@ export async function saveRecord(table: Table, values: Record<string, unknown>, 
   if (!TABLES.includes(table)) return { error: "Unknown table" };
   await requireUser();
   const supabase = await createClient();
-  const clean = Object.fromEntries(Object.entries(values).filter(([k]) => k !== "id" && k !== "created_at"));
+  const clean = Object.fromEntries(Object.entries(values).filter(([k]) => k !== "id" && k !== "created_at")
+    .map(([k, v]) => [k, v === null && BLANK_TEXT.has(k) ? "" : v]));
   if (id) {
     const { error } = await supabase.from(table).update(clean).eq(key, id);
     if (error) return { error: friendly(error.message) };
