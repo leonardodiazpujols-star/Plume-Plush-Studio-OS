@@ -34,7 +34,7 @@ export function NewClientForm({ brands, groups }: { brands: string[]; groups: st
       <datalist id="brands">{brands.map((b) => <option key={b} value={b} />)}</datalist>
       <datalist id="groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {field("groupName", "Group (optional)", "groups", "e.g. LVMH, Kering, Richemont")}
+        {field("groupName", "Group (optional)", "groups", "The group in this country. It can differ from the brand's usual group")}
         {field("brandName", "Brand *", "brands", "Pick an existing brand or type a new one")}
         {field("entityName", "Billing entity", undefined, "e.g. LV UK, LV Dubai. Leave empty to use the brand name")}
         {field("country", "Country code", undefined, "GB, AE, DE, FR, IT, KW, SA…")}
