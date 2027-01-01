@@ -38,15 +38,10 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-wrap">
       <section className="flex min-h-[420px] flex-[1_1_480px] flex-col justify-between gap-12 bg-charcoal p-14 text-cream">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[14px] bg-cream">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="Plume & Plush monogram" className="h-[52px] w-[52px] object-contain" />
-          </div>
-          <span className="text-[11px] uppercase tracking-[.28em] text-gold">Studio OS</span>
-        </div>
+        <span className="text-[11px] uppercase tracking-[.28em] text-gold">Studio OS</span>
         <div className="flex max-w-[520px] flex-col gap-5">
-          <p className="font-display text-[52px] leading-[1.1] tracking-[.02em]">Plume &amp; Plush</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/monogram-gold.png" alt="" className="h-[200px] w-[202px] object-contain" />
           <div aria-hidden className="h-px w-[120px] bg-gold" />
           <p className="text-[13px] uppercase tracking-[.28em] text-[#D9CFC4]">Crafted for the exceptional</p>
         </div>
@@ -54,6 +49,8 @@ export default function LoginPage() {
       </section>
       <main className="flex flex-[1_1_480px] items-center justify-center px-8 py-14">
         <form onSubmit={signIn} className="flex w-full max-w-[400px] flex-col gap-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/wordmark-charcoal.png" alt="Plume & Plush" className="mb-6 h-auto w-[260px]" />
           <div className="flex flex-col gap-2">
             <h1 className="font-display text-4xl font-medium">Welcome back</h1>
             <p className="text-sm text-stone">Sign in with your own account.</p>

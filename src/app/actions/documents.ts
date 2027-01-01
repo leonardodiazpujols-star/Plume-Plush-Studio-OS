@@ -96,7 +96,7 @@ const STAGE_FOR: Partial<Record<DocType, Partial<Record<DocStatus, string[]>>>> 
   invoice: { sent: ["invoice sent"], overdue: ["to chase"], paid: ["paid"] },
 };
 
-export async function setDocumentStatus(id: string, status: DocStatus, amountPaid?: number): Promise<R> {
+export async function setDocumentStatus(id: string, status: DocStatus, amountPaid?: number, receivedOn?: string): Promise<R> {
   const me = await requireProfile();
   if ((status === "paid" || status === "part_paid") && !hasFlag(me, "paid")) return { error: "You don't have permission to mark invoices paid." };
   if (status === "sent" && !hasFlag(me, "send")) return { error: "You don't have permission to send documents." };
@@ -105,7 +105,7 @@ export async function setDocumentStatus(id: string, status: DocStatus, amountPai
   if (!d) return { error: "Not found" };
   const patch: Record<string, unknown> = { status };
   if (status === "sent") patch.sent_at = new Date().toISOString();
-  if (status === "paid") patch.paid_at = new Date().toISOString();
+  if (status === "paid" || status === "part_paid") patch.paid_at = receivedOn ? `${receivedOn}T12:00:00Z` : new Date().toISOString();
   if (amountPaid !== undefined) patch.amount_paid = amountPaid;
   if (status === "paid" && amountPaid === undefined) {
     const { data: t } = await supabase.from("document_totals").select("total").eq("document_id", id).single();
@@ -121,6 +121,18 @@ export async function setDocumentStatus(id: string, status: DocStatus, amountPai
     const stage = (stages ?? []).find((s) => names.includes(s.name.toLowerCase()));
     if (stage) await supabase.from("jobs").update({ stage_id: stage.id, stage_changed_at: new Date().toISOString() }).eq("id", d.job_id);
   }
+  revalidatePath("/", "layout");
+  return { id };
+}
+
+/** Correct the day a client payment arrived, without changing anything else. */
+export async function setReceivedDate(id: string, date: string): Promise<R> {
+  const me = await requireProfile();
+  if (!hasFlag(me, "paid")) return { error: "You don't have permission to change payments received." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Choose a date." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("documents").update({ paid_at: `${date}T12:00:00Z` }).eq("id", id);
+  if (error) return { error: perm(error.message) };
   revalidatePath("/", "layout");
   return { id };
 }

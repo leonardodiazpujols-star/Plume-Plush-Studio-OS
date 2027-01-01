@@ -71,8 +71,13 @@ export async function loadAlerts(supabase: SupabaseClient, me: Profile): Promise
   }
 
   if (levelFor(me, "payments") !== "none") {
-    const { data: pays } = await supabase.from("artist_payments").select("id").is("paid_on", null).lte("payment_month", t);
-    if ((pays ?? []).length) out.push({ key: "pay", tone: "warn", text: `${pays!.length} artist payment${pays!.length > 1 ? "s" : ""} due`, href: "/payments" });
+    const [{ data: pays }, { data: arch }] = await Promise.all([
+      supabase.from("artist_payments").select("id,payment_month").is("paid_on", null).lte("payment_month", t),
+      supabase.from("payment_archive_years").select("year"),
+    ]);
+    const archived = new Set((arch ?? []).map((a) => String(a.year)));
+    const due = (pays ?? []).filter((p) => !archived.has(p.payment_month.slice(0, 4))).length;
+    if (due) out.push({ key: "pay", tone: "warn", text: `${due} artist payment${due > 1 ? "s" : ""} due`, href: "/payments" });
   }
   return out.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "bad" ? -1 : 1));
 }

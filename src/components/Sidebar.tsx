@@ -53,16 +53,9 @@ export function Sidebar({ items, name, roleLabel }: { items: NavItem[]; name: st
   return (
     <nav aria-label="Main" className={`flex max-w-full flex-col gap-7 bg-charcoal px-[18px] py-7 text-[#E9E1D6] transition-[flex-basis] ${open ? "flex-[1_1_240px] md:flex-[0_0_260px]" : "flex-[0_0_88px]"}`}>
       <div className="flex items-center gap-3 px-2">
-        <div className="flex h-12 w-12 flex-none items-center justify-center overflow-hidden rounded-xl bg-cream">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="Plume & Plush" className="h-11 w-11 object-contain" />
-        </div>
-        {open && (
-          <div className="flex flex-col gap-0.5">
-            <span className="font-display text-lg tracking-[.06em] text-cream">Plume &amp; Plush</span>
-            <span className="text-[10px] uppercase tracking-[.24em] text-gold">Studio OS</span>
-          </div>
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/monogram-gold.png" alt="Plume & Plush" className={`flex-none object-contain ${open ? "h-16 w-16" : "-mx-2 h-[52px] w-[52px]"}`} />
+        {open && <span className="text-[11px] uppercase tracking-[.24em] text-gold">Studio OS</span>}
       </div>
       <button onClick={toggle} aria-label={open ? "Collapse menu" : "Expand menu"} aria-expanded={open}
         className="-mt-3 flex h-9 w-9 items-center justify-center self-end rounded-[10px] border border-[#4A4446] text-gold">

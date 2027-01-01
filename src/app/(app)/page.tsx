@@ -8,32 +8,51 @@ import { loadDocs } from "@/lib/reporting";
 import { entityLabels } from "@/lib/clients";
 import { Badge, Card, Empty, LinkButton, PageHeader, Stat } from "@/components/ui";
 import { MonthBars } from "@/components/Bars";
-import { addDays, money, today } from "@/lib/format";
+import { cashByAccount, receivedOn } from "@/lib/cash";
+import { loadUrgent } from "@/lib/urgent";
+import type { ArtistPayment, BankAccount } from "@/lib/types";
+import { CURRENCIES, addDays, money, today } from "@/lib/format";
+import { CashFlow } from "./CashFlow";
+import { UrgentTasks } from "./UrgentTasks";
 
-export default async function Dashboard() {
+// Shown in their own lists, so left out of "Also needs attention": overdue invoices, missing artists, invoices to create
+const LISTED = ["i-", "a-", "inv-"];
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ cash?: string }> }) {
+  const sp = await searchParams;
   const me = await requireProfile();
   const supabase = await createClient();
   const seeDocs = levelFor(me, "docs") !== "none";
   const seePlan = levelFor(me, "planning") !== "none";
+  const seePay = levelFor(me, "payments") !== "none";
   const t = today();
   const year = t.slice(0, 4);
   const month = t.slice(0, 7);
 
-  const [rates, alerts, docs, ents, { data: vat }, upcoming] = await Promise.all([
-    latestFromGBP(["EUR", "USD", "AED", "SAR", "KWD"]),
+  const [rates, allAlerts, docs, ents, { data: vat }, upcoming, { data: banks }, { data: pays }] = await Promise.all([
+    latestFromGBP(CURRENCIES.filter((c) => c !== "GBP" && c !== "CHF")),
     loadAlerts(supabase, me),
     seeDocs ? loadDocs(supabase) : Promise.resolve([]),
     entityLabels(supabase),
     seeDocs ? supabase.from("vat_watch").select("*").maybeSingle() : Promise.resolve({ data: null }),
     seePlan ? supabase.from("bookings").select("id,job_id,starts_at,venue,artist_id, jobs(title,billing_entity_id)").gte("starts_at", t).lte("starts_at", `${addDays(t, 30)}T23:59:59`).order("starts_at").limit(8) : Promise.resolve({ data: [] }),
+    seeDocs ? supabase.from("bank_accounts").select("*") : Promise.resolve({ data: [] }),
+    seePay ? supabase.from("artist_payments").select("amount,currency,paid_on") : Promise.resolve({ data: [] }),
   ]);
+  const urgent = await loadUrgent(supabase, me, docs, ents.label, t);
+  const alerts = allAlerts.filter((a) => !LISTED.some((k) => a.key.startsWith(k)));
+
+  // Cash in, for a year (the current one unless another is picked) or all time
+  const payments = (pays ?? []) as Pick<ArtistPayment, "amount" | "currency" | "paid_on">[];
+  const cashYears = [...new Set([year, ...docs.filter((d) => d.doc_type === "invoice").map((d) => receivedOn(d).slice(0, 4)), ...payments.flatMap((p) => (p.paid_on ? [p.paid_on.slice(0, 4)] : []))])].filter((y) => y <= year).sort().reverse();
+  const period = sp.cash === "all" ? "" : cashYears.includes(sp.cash ?? "") ? sp.cash! : year;
+  const perGBP = Object.fromEntries(rates.map((r) => [r.quote, Number(r.rate)]));
+  const cash = cashByAccount(docs, payments, (banks ?? []) as BankAccount[], perGBP, period, t);
 
   const quotesAccepted = docs.filter((d) => d.doc_type === "quote" && d.status === "accepted");
   const bookedYear = quotesAccepted.filter((d) => d.issue_date.startsWith(year)).reduce((s, d) => s + Number(d.t.subtotal_gbp), 0);
   const confirmedMonth = quotesAccepted.filter((d) => d.issue_date.startsWith(month));
   const pending = docs.filter((d) => d.doc_type === "invoice" && ["sent", "overdue", "part_paid"].includes(d.status));
-  const pendingGBP = pending.reduce((s, d) => s + (Number(d.t.total) - Number(d.amount_paid)) * Number(d.fx_rate_to_base ?? 1), 0);
-  const late = pending.filter((d) => d.pay_by && d.pay_by < t).length;
   const invoiced = docs.filter((d) => d.doc_type !== "quote" && d.status !== "draft" && d.issue_date.startsWith(year));
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
   const chart = months.map((m) => ({ month: m, value: invoiced.filter((d) => d.issue_date.startsWith(m)).reduce((s, d) => s + d.sign * Number(d.t.subtotal_gbp), 0), highlight: m === month }));
@@ -58,12 +77,15 @@ export default async function Dashboard() {
         <span className="text-stone">Frankfurter · {rates[0]?.date ?? ""}</span>
       </div>
 
+      <UrgentTasks lists={urgent} />
+
+      {seeDocs && <CashFlow cash={cash} period={period} years={cashYears} seePay={seePay} />}
+
       {seeDocs && (
         <section aria-label="Key figures" className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          <Stat label={`Booked ${year}`} value={money(bookedYear, "GBP", { compact: true })} sub={`${new Set(quotesAccepted.map((d) => d.brand)).size} brands · accepted quotes`} />
+          <Stat label={`Booked ${year}`} value={money(bookedYear, "GBP", { compact: true })} sub={`${new Set(quotesAccepted.filter((d) => d.issue_date.startsWith(year)).map((d) => d.brand)).size} brands · accepted quotes`} />
           <Stat label={`Confirmed quotes · ${new Date().toLocaleDateString("en-GB", { month: "short" })}`} value={confirmedMonth.length} sub={money(confirmedMonth.reduce((s, d) => s + Number(d.t.subtotal_gbp), 0), "GBP")} />
-          <Stat dark label="Pending invoices" value={money(pendingGBP, "GBP", { compact: true })} sub={`${pending.length} invoices${late ? ` · ${late} overdue` : ""}`} />
-          <Stat label="Needs attention" value={<span className="text-onyx-dark">{alerts.length}</span>} sub={alerts.length ? "See the list below" : "All clear"} />
+          <Stat dark label="Pending invoices" value={money(cash.total.due, "GBP", { compact: true })} sub={`${pending.length} invoice${pending.length === 1 ? "" : "s"} · ${money(cash.total.overdue, "GBP", { compact: true })} overdue`} />
         </section>
       )}
 
@@ -96,7 +118,7 @@ export default async function Dashboard() {
       </section>
 
       <section className="flex flex-wrap gap-4">
-        <Card title="Needs attention" className="flex-[2_1_520px]">
+        <Card title="Also needs attention" className="flex-[2_1_520px]">
           {alerts.length === 0 ? <Empty>Nothing needs you right now.</Empty> : (
             <ul className="flex flex-col divide-y divide-[#F1E9E2]">
               {alerts.slice(0, 20).map((a) => (

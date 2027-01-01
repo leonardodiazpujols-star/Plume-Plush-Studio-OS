@@ -44,6 +44,12 @@ export const STATUS_LABEL: Record<string, string> = {
   paid: "Paid", part_paid: "Part paid", overdue: "Overdue", void: "Void",
 };
 
+/** False while an account still holds the "[Add account details…]" placeholder, which must never reach a client. */
+export function bankReady(b: { details: string } | null | undefined) {
+  const d = b?.details.trim() ?? "";
+  return d !== "" && !d.startsWith("[");
+}
+
 export function csvEscape(v: unknown) {
   const s = v === null || v === undefined ? "" : String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
