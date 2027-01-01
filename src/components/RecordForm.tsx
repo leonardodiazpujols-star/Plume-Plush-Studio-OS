@@ -67,7 +67,8 @@ export function RecordForm({
   idKey?: string;
 }) {
   const router = useRouter();
-  const [vals, setVals] = useState<Values>(() => Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? !!initial[f.name] : f.type === "multi" ? (initial[f.name] ?? []) : toInput(f, initial[f.name], initial)])));
+  const startValues = (): Values => Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? !!initial[f.name] : f.type === "multi" ? (initial[f.name] ?? []) : toInput(f, initial[f.name], initial)]));
+  const [vals, setVals] = useState<Values>(startValues);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -89,7 +90,7 @@ export function RecordForm({
       setSaved(true);
       if (onSaved && res.id) onSaved(res.id);
       if (redirectTo && res.id) router.push(redirectTo.replace("{id}", res.id));
-      if (!id && !redirectTo) setVals(Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? false : f.type === "multi" ? [] : ""])));
+      if (!id && !redirectTo) setVals(startValues());
     });
   }
 

@@ -97,7 +97,7 @@ export async function draftDocumentEmail(id: string): Promise<{ error?: string; 
   if (!d) return { error: "Not found" };
   const [{ data: t }, { data: contacts }, cfg, { data: last }] = await Promise.all([
     supabase.from("document_totals").select("total").eq("document_id", id).maybeSingle(),
-    d.billing_entity_id ? supabase.from("contacts").select("name,email,is_billing").eq("billing_entity_id", d.billing_entity_id).order("is_billing", { ascending: false }) : Promise.resolve({ data: [] }),
+    d.billing_entity_id ? supabase.from("contacts").select("name,email,is_billing").eq("billing_entity_id", d.billing_entity_id).eq("active", true).order("is_billing", { ascending: false }) : Promise.resolve({ data: [] }),
     loadNotifySettings(supabase),
     supabase.from("notifications").select("sent_at,sent_to").eq("document_id", id).eq("status", "sent").eq("is_test", false).order("sent_at", { ascending: false }).limit(1).maybeSingle(),
   ]);

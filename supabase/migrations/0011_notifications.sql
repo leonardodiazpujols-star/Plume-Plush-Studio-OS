@@ -1,5 +1,5 @@
 -- Plume & Plush Studio OS: messages to artists and clients, event photos and feedback.
--- Sending is OFF until someone turns it on in Settings > Notifications. Safe to run more than once.
+-- Sending is OFF until someone turns it on in Settings > Messages. Safe to run more than once.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
