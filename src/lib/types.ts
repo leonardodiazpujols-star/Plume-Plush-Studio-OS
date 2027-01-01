@@ -4,11 +4,12 @@ export type BillingEntity = {
   id: string; brand_id: string; name: string; legal_name: string; address: string; country: string | null;
   vat_no: string | null; currency: string; uk_vat_taxable: boolean; po_required: boolean;
   supplier_registered: boolean; supplier_portal: string | null; required_docs: string; payment_terms_days: number;
-  aliases: string[];
+  aliases: string[]; group_id: string | null; status_override: string | null; status_note: string;
 };
 export type Contact = {
   id: string; billing_entity_id: string | null; brand_id: string | null; name: string; role: string | null;
   email: string | null; phone: string | null; is_billing: boolean;
+  is_commercial: boolean; is_primary: boolean; active: boolean; last_contact_on: string | null; notes: string;
 };
 export type Skill = { id: string; name: string; sort: number };
 export type Artist = {
