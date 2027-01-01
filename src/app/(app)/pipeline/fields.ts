@@ -17,14 +17,13 @@ export function jobFields(entities: { value: string; label: string }[], stages: 
   ];
 }
 
-export function bookingFields(artists: { value: string; label: string }[], skills: { value: string; label: string }[], showFees: boolean): Field[] {
+export function bookingFields(skills: { value: string; label: string }[], showFees: boolean): Field[] {
   const f: Field[] = [
     { name: "venue", label: "Venue / store" },
     { name: "city", label: "City" },
     { name: "starts_at", label: "Starts", type: "datetime" },
     { name: "ends_at", label: "Ends", type: "datetime" },
     { name: "hours", label: "Hours", type: "number" },
-    { name: "artist_id", label: "Artist", type: "select", options: artists, placeholder: "Not booked yet" },
     { name: "skill_id", label: "Craft", type: "select", options: skills },
   ];
   if (showFees) {
